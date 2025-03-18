@@ -89,7 +89,7 @@ jobs = scrape_jobs(
     site_name=["indeed"],
     search_term="Internship",
     location="Sweden",
-    results_wanted=1000,
+    results_wanted=10,
     hours_old=500,
     country_indeed='Sweden',
 )
