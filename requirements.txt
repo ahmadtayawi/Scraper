@@ -2,6 +2,6 @@ flask
 flask-cors
 pandas
 jobspy
-
+git+https://github.com/cullenwatson/JobSpy.git
 
 
