@@ -1,0 +1,7 @@
+{
+    "build": {
+      "builder": "nixpacks"
+    },
+    "start": "python api.py"
+  }
+  
