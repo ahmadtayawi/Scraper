@@ -1,13 +1,14 @@
 import csv
+import pandas as pd
 from jobspy import scrape_jobs
 from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-SEARCH_TERM = "Internship"
+SEARCH_TERMS = ["Internship", "deltidsjobb student", "Sommarjobb student","sommarjobb ingenjör"]
 
 def transform_job(job):
-    new_id = f"{SEARCH_TERM}-{job.get('id', '')}"
+    new_id = f"{job.get('search_term', '')}-{job.get('id', '')}"
     return {
         "relevance": job.get("relevance", 1),
         "id": new_id,
@@ -79,32 +80,36 @@ def transform_job(job):
         "timestamp": job.get("timestamp", None)
     }
 
-# Fetch job data
-jobs = scrape_jobs(
-    site_name=["indeed"],
-    search_term=SEARCH_TERM,
-    location="Sweden",
-    results_wanted=1000,
-    hours_old=500,
-    country_indeed="Sweden"
-)
+all_jobs = []
+for term in SEARCH_TERMS:
+    jobs = scrape_jobs(
+        site_name=["indeed"],
+        search_term=term,
+        location="Sweden",
+        results_wanted=1000,
+        hours_old=500,
+        country_indeed="Sweden"
+    )
+    print(f"Found {len(jobs)} jobs for '{term}'")
+    jobs["search_term"] = term  # Lägg till söktermen i DataFrame
+    all_jobs.extend(jobs.to_dict(orient="records"))
 
-print(f"Found {len(jobs)} jobs")
-print(jobs.head())
-
-# Save to CSV using QUOTE_ALL so each field is enclosed in quotes
-jobs.to_csv(
-    "jobss.csv",
-    quoting=csv.QUOTE_ALL,       # Enclose every field in quotes
-    quotechar='"',               # Use double-quotes around fields
-    escapechar="\\",             # Escape special characters
+all_jobs_df = pd.DataFrame(all_jobs)
+all_jobs_df.to_csv(
+    "jobstest.csv",
+    quoting=csv.QUOTE_ALL,
+    quotechar='"',
+    escapechar="\\",
     index=False,
     encoding='utf-8-sig'
 )
 
-# Flask endpoint to get job data
-@app.route('/api/ijobss', methods=['GET'])
+print(f"Saved {len(all_jobs_df)} jobs to CSV")
+
+@app.route('/api/ijobstest', methods=['GET'])
 def get_jobs():
-    raw_data = jobs.to_dict(orient="records")
-    transformed_data = [transform_job(job) for job in raw_data]
+    transformed_data = [transform_job(job) for job in all_jobs]
     return jsonify(transformed_data)
+
+if __name__ == "__main__":
+    app.run(debug=True)
