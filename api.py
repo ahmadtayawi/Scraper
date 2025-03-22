@@ -105,4 +105,4 @@ def get_jobs():
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
-#http://localhost:5000/api/jobs
+#http://localhost:5000/api/ijobs
