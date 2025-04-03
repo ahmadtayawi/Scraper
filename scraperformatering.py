@@ -106,10 +106,6 @@ all_jobs_df.to_csv(
 
 print(f"Saved {len(all_jobs_df)} jobs to CSV")
 
-@app.route('/api/ijobstest', methods=['GET'])
-def get_jobs():
-    transformed_data = [transform_job(job) for job in all_jobs]
-    return jsonify(transformed_data)
 
 if __name__ == "__main__":
     app.run(debug=True)

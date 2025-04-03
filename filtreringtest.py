@@ -1,13 +1,46 @@
 import csv
+import pandas as pd
 from jobspy import scrape_jobs
 from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-SEARCH_TERM = "Internship"
+# 1) Söktermer du vill använda mot Indeed
+SEARCH_TERMS = [
+    '"internship"',
+    '"summer job"  student',
+    '"sommarjobb"  student',
+    '"part time" student -warehouse -cashier -cleaning',
+    '"LIA praktik" ',
+    '"deltidsjobb" student   -restaurang',
+    '"deltidsjobb" studerar -restaurang',
+    '"deltidsjobb" pluggar -restaurang',
+    '"summer job"  pluggar',
+    '"sommarjobb"  studerar',
+    '"sommarjobb " ingenjör',
+    'sommarjobb ekonomi ',
+]
+
+# 2) Alla relevanta ord/fraser på både svenska och engelska.
+RELEVANT_TERMS = [
+    "sommarjobb", "summer job",
+    "deltid", "part time", "part-time",
+    "praktik", "internship", "lia"
+]
+
+def is_relevant_job(title, description):
+    """
+    Returnerar True om åtminstone ett av RELEVANT_TERMS finns i titel eller beskrivning.
+    Annars False.
+    """
+    text = f"{title.lower()} {description.lower()}"
+    for term in RELEVANT_TERMS:
+        if term in text:
+            return True
+    return False
 
 def transform_job(job):
-    new_id = f"{SEARCH_TERM}-{job.get('id', '')}"
+    new_id = f"{job.get('search_term', '')}-{job.get('id', '')}"
     return {
         "relevance": job.get("relevance", 1),
         "id": new_id,
@@ -79,29 +112,48 @@ def transform_job(job):
         "timestamp": job.get("timestamp", None)
     }
 
-# Hämta jobbdata
-jobs = scrape_jobs(
-    site_name=["indeed"],
-    search_term=SEARCH_TERM,
-    location="Sweden",
-    results_wanted=1000,
-    hours_old=500,
-    country_indeed='Sweden'
+all_jobs = []
+for term in SEARCH_TERMS:
+    jobs = scrape_jobs(
+        site_name=["indeed"],
+        search_term=term,
+        location="Sweden",
+        results_wanted=1000,
+        hours_old=500,
+        country_indeed="Sweden"
+    )
+    print(f"Found {len(jobs)} jobs for '{term}'")
+    jobs["search_term"] = term
+    all_jobs.extend(jobs.to_dict(orient="records"))
+
+# Skapa en DataFrame av alla hämtade jobb
+all_jobs_df = pd.DataFrame(all_jobs)
+
+# Filtrera fram endast jobb som innehåller minst ett relevant ord
+filtered_df = all_jobs_df[
+    all_jobs_df.apply(
+        lambda row: is_relevant_job(
+            row.get("title", ""),
+            row.get("description", "")
+        ), axis=1
+    )
+].copy()
+
+
+# Ta bort dubbletter baserat på 'job_url'
+filtered_df.drop_duplicates(subset=["job_url"], keep="first", inplace=True)
+
+# Exportera de filtrerade jobben till CSV
+filtered_df.to_csv(
+    "jobss.csv",
+    quoting=csv.QUOTE_ALL,
+    quotechar='"',
+    escapechar="\\",
+    index=False,
+    encoding='utf-8-sig'
 )
 
-print(f"Found {len(jobs)} jobs")
-print(jobs.head())
+print(f"Saved {len(filtered_df)} relevant jobs (deduplicated) to CSV")
 
-# Spara jobbdata till CSV
-jobs.to_csv("jobs.csv", quoting=csv.QUOTE_NONNUMERIC, escapechar="\\", index=False, encoding='utf-8-sig')
-
-# Flask-endpoint för att hämta jobbdata
-@app.route('/api/ijobs', methods=['GET'])
-def get_jobs():
-    raw_data = jobs.to_dict(orient="records")
-    transformed_data = [transform_job(job) for job in raw_data]
-    return jsonify(transformed_data)
-
-# If you want to run the Flask app directly:
 # if __name__ == "__main__":
 #     app.run(debug=True)
