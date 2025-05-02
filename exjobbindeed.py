@@ -5,7 +5,35 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-SEARCH_TERMS = ["Internship", "deltidsjobb student", "Sommarjobb student","sommarjobb ingenjör"]
+# 1) Söktermer du vill använda mot Indeed
+SEARCH_TERMS = [
+    '"examensarbete" -taxi -PhD -Postdoctoral -investment -Försvarsmeteorolog -Junior -Pre-Sales -Forskningsassistent -Doktorand -utvecklare -Utbildningssamordnare -Universitetslektor -Universitetsadjunkt -Tekniklektor -Doktorandtjänst -SOFU -Nyexaminerade -Handläggare',       # ny sökterm för examensarbete
+    '"master thesis" -taxi -PhD -Postdoctoral -investment -Försvarsmeteorolog -Junior -Pre-Sales -Forskningsassistent -Doktorand -utvecklare -Utbildningssamordnare -Universitetslektor -Universitetsadjunkt -Tekniklektor -Doktorandtjänst -SOFU -Nyexaminerade -Handläggare',       # ny sökterm för master thesis
+    '"thesis work" -taxi -PhD -Postdoctoral -Försvarsmeteorolog-investment -Junior -Pre-Sales -Forskningsassistent -Doktorand -Utbildningssamordnare -utvecklare -Universitetslektor -Universitetsadjunkt -Tekniklektor -Doktorandtjänst -SOFU -Nyexaminerade -Handläggare',   
+    '"Thesis" -taxi -PhD -Postdoctoral -Försvarsmeteorolog -investment -Junior -Pre-Sales -Forskningsassistent -Doktorand -Utbildningssamordnare -utvecklare -Universitetslektor -Universitetsadjunkt -Tekniklektor -Doktorandtjänst -SOFU -Nyexaminerade -Handläggare ',      # ny sökterm för thesis work
+]
+
+
+def is_not_fake_thesis_job(title, description):
+    """
+    Returnerar False om 'thesis' nämns i ett irrelevant sammanhang (t.ex. tidigare erfarenhet).
+    Annars True.
+    """
+    text = f"{title.lower()} {description.lower()}"
+
+    exclusion_phrases = [
+        "completed a thesis",
+        "written a thesis work",
+        "Examensbevis"
+        "Nyexaminerade"
+        "Du som har en akademisk examen"
+        "customer thesis"
+    ]
+
+    for phrase in exclusion_phrases:
+        if phrase in text:
+            return False
+    return True
 
 def transform_job(job):
     new_id = f"{job.get('search_term', '')}-{job.get('id', '')}"
@@ -87,16 +115,35 @@ for term in SEARCH_TERMS:
         search_term=term,
         location="Sweden",
         results_wanted=1000,
-        hours_old=500,
+        hours_old= 10000,
         country_indeed="Sweden"
     )
     print(f"Found {len(jobs)} jobs for '{term}'")
-    jobs["search_term"] = term  # Lägg till söktermen i DataFrame
+    jobs["search_term"] = term
     all_jobs.extend(jobs.to_dict(orient="records"))
 
+# Skapa en DataFrame av alla hämtade jobb
 all_jobs_df = pd.DataFrame(all_jobs)
-all_jobs_df.to_csv(
-    "jobstest.csv",
+
+# Filtrera fram endast jobb som innehåller minst ett relevant ord
+filtered_df = all_jobs_df[
+    all_jobs_df.apply(
+        lambda row: is_not_fake_thesis_job(
+            row.get("title", ""),
+            row.get("description", "")
+        ), axis=1
+    )
+].copy()
+
+
+
+
+# Ta bort dubbletter baserat på 'job_url'
+filtered_df.drop_duplicates(subset=["job_url"], keep="first", inplace=True)
+
+# Exportera de filtrerade jobben till CSV
+filtered_df.to_csv(
+    "exjobb.csv",
     quoting=csv.QUOTE_ALL,
     quotechar='"',
     escapechar="\\",
@@ -104,8 +151,10 @@ all_jobs_df.to_csv(
     encoding='utf-8-sig'
 )
 
-print(f"Saved {len(all_jobs_df)} jobs to CSV")
+print(f"Saved {len(filtered_df)} relevant jobs (deduplicated) to CSV")
+
+# if __name__ == "__main__":
+#     app.run(debug=True)
 
 
-if __name__ == "__main__":
-    app.run(debug=True)
+

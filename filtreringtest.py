@@ -7,19 +7,20 @@ app = Flask(__name__)
 
 # 1) Söktermer du vill använda mot Indeed
 SEARCH_TERMS = [
-    '"internship"',
-    '"summer job"  student',
-    '"sommarjobb"  student',
-    '"part time" student -warehouse -cashier -cleaning',
-    '"LIA praktik" ',
-    '"deltidsjobb" student   -restaurang',
-    '"deltidsjobb" studerar -restaurang',
-    '"deltidsjobb" pluggar -restaurang',
-    '"summer job"  pluggar',
-    '"sommarjobb"  studerar',
-    '"sommarjobb " ingenjör',
-    'sommarjobb ekonomi ',
+    '"internship" -taxi',
+    '"summer job"  student -taxi',
+    '"sommarjobb"  student -taxi',
+    '"part time" student -warehouse -cashier -cleaning -taxi',
+    '"LIA praktik" -taxi',
+    '"deltidsjobb" student   -restaurang -taxi',
+    '"deltidsjobb" studerar -restaurang -taxi',
+    '"deltidsjobb" pluggar -restaurang -taxi',
+    '"summer job"  pluggar -taxi',
+    '"sommarjobb"  studerar -taxi',
+    '"sommarjobb " ingenjör -taxi',
+    'sommarjobb ekonomi -taxi',
 ]
+
 
 # 2) Alla relevanta ord/fraser på både svenska och engelska.
 RELEVANT_TERMS = [
@@ -119,7 +120,7 @@ for term in SEARCH_TERMS:
         search_term=term,
         location="Sweden",
         results_wanted=1000,
-        hours_old=500,
+        hours_old= 1000,
         country_indeed="Sweden"
     )
     print(f"Found {len(jobs)} jobs for '{term}'")
